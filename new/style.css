@@ -147,6 +147,28 @@ p {
     transform: rotate(-72deg) scale(1, 0);
 }
 
+.nav.site {
+    justify-self: start;
+    gap: 0.25rem 1.5rem;
+    font-size: 1rem;
+}
+
+.go[aria-current] {
+    color: var(--ink-hi);
+}
+
+.go[aria-current] .mark {
+    width: 1.4ch;
+}
+
+.go[aria-current] .mark .sl {
+    transform: scale(0.5, 0.5) rotate(72deg);
+}
+
+.go[aria-current] .mark .ar {
+    transform: rotate(0deg) scale(1, 1);
+}
+
 .go:hover {
     color: var(--ink-hi);
 }
@@ -161,6 +183,33 @@ p {
 
 .go:hover .mark .ar {
     transform: rotate(0deg) scale(1, 1);
+}
+
+.out {
+    color: var(--ink);
+    white-space: nowrap;
+    transition: color 0.2s;
+}
+
+.out::after {
+    content: "/>";
+    content: "/>" / "";
+    display: inline-block;
+    color: var(--faint);
+    margin-left: 0.3em;
+    font-family: var(--mono);
+    font-weight: 400;
+    font-variant-ligatures: normal;
+    transition: color 0.2s, transform 0.3s var(--ease);
+}
+
+.out:hover {
+    color: var(--ink-hi);
+}
+
+.out:hover::after {
+    color: var(--ink-hi);
+    transform: translate(0.2em, -0.15em);
 }
 
 .home {
@@ -182,6 +231,52 @@ p {
 
 .home .nav {
     margin-top: 0.5rem;
+}
+
+.about {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 2rem;
+}
+
+.about .col {
+    width: min(100%, 36rem);
+    margin-inline: auto;
+    display: grid;
+    gap: 1.75rem;
+}
+
+.about .head {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.about .head img {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.about .prose {
+    display: grid;
+    gap: 1rem;
+}
+
+.about .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 1rem;
+}
+
+.about .elsewhere .who {
+    color: var(--dim);
+    flex-basis: 100%;
 }
 
 @media (max-width: 520px) {
