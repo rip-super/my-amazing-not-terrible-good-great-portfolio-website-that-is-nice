@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#121316">
+    <title>Music | Sahil Dash</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="/favicon.ico">
+</head>
+
+<body>
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <main class="page inner">
+        <div class="col wide" data-quiet>
+            <nav class="nav site" aria-label="site">
+                <a class="go" href="/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">&lt;-</span></span><span
+                        class="lb">home</span></a>
+                <a class="go" href="/about"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span
+                        class="lb">about</span></a>
+                <a class="go" href="/projects"><span class="mark" aria-hidden="true"><span class="sl">/</span><span
+                            class="ar">-&gt;</span></span><span class="lb">projects</span></a>
+                <a class="go" href="/music" aria-current="page"><span class="mark" aria-hidden="true"><span class="sl">/</span><span
+                            class="ar">-&gt;</span></span><span class="lb">music</span></a>
+                <a class="go" href="/background"><span class="mark" aria-hidden="true"><span class="sl">/</span><span
+                            class="ar">-&gt;</span></span><span class="lb">background</span></a>
+            </nav>
+
+            <header class="title">
+                <h1>music<span class="count" id="count"></span></h1>
+                <p class="sub">string quartet arrangements i've made on musescore. pick one, hit play, and enjoy the music!
+                    <a class="out" href="https://musescore.com/user/82372291" target="_blank" rel="noopener">musescore</a>
+                </p>
+            </header>
+
+            <div class="music">
+                <ul class="scores" id="scores"></ul>
+                <section class="viewer swap" id="viewer" aria-live="polite"></section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const PROFILE = "https://musescore.com/user/82372291";
+        const ENSEMBLE = "string quartet";
+        const PARTS = "violin, viola, cello";
+        const SCORES = [
+            { id: "aria-math", title: "aria math", by: "c418", length: "02:23", musescore: "" },
+            { id: "married-life", title: "married life", by: "michael giacchino", length: "04:17", musescore: "" },
+            { id: "lace", title: "lace", by: "christopher larkin", length: "02:43", musescore: "" },
+            { id: "fallen-down-reprise", title: "fallen down (reprise)", by: "toby fox", length: "02:33", musescore: "" },
+            { id: "golden", title: "golden", by: "huntr/x", length: "03:18", musescore: "" },
+            { id: "carol-of-the-bells", title: "carol of the bells", by: "mykola leontovych", length: "01:21", musescore: "" }
+        ];
+
+        (() => {
+            const scoreList = document.getElementById("scores");
+            const viewer = document.getElementById("viewer");
+            const PAGE_WIDTH = 10200;
+            const PAGE_HEIGHT = 13200;
+            const SPOS_UNIT = 12;
+            const SEEK_STEPS = 1000;
+
+            let current = null;
+            let shownScoreId = null;
+            let activeRequest = null;
+
+            document.getElementById("count").textContent = ` [${SCORES.length}]`;
+
+            const makeElement = (tag, className, text) => {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text != null) node.textContent = text;
+                return node;
+            };
+
+            const makeButton = (text, ariaLabel) => {
+                const button = makeElement("button", "", text);
+                button.type = "button";
+                if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+                return button;
+            };
+
+            const makeLink = (className, text, href) => {
+                const link = makeElement("a", className, text);
+                link.href = href;
+                link.target = "_blank";
+                link.rel = "noopener";
+                return link;
+            };
+
+            const formatTime = (seconds) => {
+                if (!isFinite(seconds)) return "0:00";
+                const minutes = Math.floor(seconds / 60);
+                const remainder = Math.floor(seconds % 60);
+                return `${minutes}:${String(remainder).padStart(2, "0")}`;
+            };
+
+            const makeArrowMark = () => {
+                const mark = makeElement("span", "mark");
+                mark.setAttribute("aria-hidden", "true");
+                mark.appendChild(makeElement("span", "sl", "/"));
+                mark.appendChild(makeElement("span", "ar", "->"));
+                return mark;
+            };
+
+            const scoreButtons = SCORES.map((score) => {
+                const item = makeElement("li");
+                const button = makeElement("button", "score");
+                button.type = "button";
+                const titleRow = makeElement("span", "t");
+                titleRow.appendChild(makeArrowMark());
+                titleRow.appendChild(makeElement("span", "lb", score.title));
+                button.appendChild(titleRow);
+                button.appendChild(makeElement("span", "by", score.by));
+                button.appendChild(makeElement("span", "meta", `${ENSEMBLE} - ${score.length}`));
+                button.addEventListener("click", () => selectScore(score.id, true));
+                item.appendChild(button);
+                scoreList.appendChild(item);
+                return button;
+            });
+
+            const parseSpos = (text) => {
+                const xml = new DOMParser().parseFromString(text, "application/xml");
+                const positionsById = {};
+                let pageCount = 0;
+
+                xml.querySelectorAll("elements > element").forEach((node) => {
+                    const position = {
+                        x: +node.getAttribute("x"),
+                        y: +node.getAttribute("y"),
+                        height: +node.getAttribute("sy"),
+                        page: +node.getAttribute("page")
+                    };
+                    positionsById[node.getAttribute("id")] = position;
+                    pageCount = Math.max(pageCount, position.page + 1);
+                });
+
+                const events = [];
+                xml.querySelectorAll("events > event").forEach((node) => {
+                    const position = positionsById[node.getAttribute("elid")];
+                    if (position) events.push({ time: +node.getAttribute("position"), ...position });
+                });
+                events.sort((a, b) => a.time - b.time);
+
+                return { events, pageCount };
+            };
+
+            const teardown = () => {
+                if (!current) return;
+                current.audio.pause();
+                current.audio.removeAttribute("src");
+                current.audio.load();
+                cancelAnimationFrame(current.animationFrame);
+                current.cleanup();
+                current = null;
+                if (document.fullscreenElement) document.exitFullscreen();
+            };
+
+            const showEmpty = (score) => {
+                const emptyBox = makeElement("div", "empty");
+                emptyBox.appendChild(makeElement("span", "", "the score and recording for this one aren't on this site yet."));
+                emptyBox.appendChild(makeLink("out", "read and listen on musescore", score.musescore || PROFILE));
+                viewer.appendChild(emptyBox);
+            };
+
+            const buildViewer = (score, { events, pageCount }) => {
+                const audio = new Audio(`/music/scores/${score.id}.mp3`);
+                audio.preload = "auto";
+
+                const player = makeElement("div", "player");
+                const playButton = makeButton("play", "play or pause");
+                const seekBar = makeElement("input");
+                seekBar.type = "range";
+                seekBar.min = 0;
+                seekBar.max = SEEK_STEPS;
+                seekBar.value = 0;
+                seekBar.setAttribute("aria-label", "seek");
+                const timeLabel = makeElement("span", "", `0:00 / ${score.length}`);
+                player.append(playButton, seekBar, timeLabel);
+
+                const paper = makeElement("div", "paper");
+                const pageImages = Array.from({ length: pageCount }, (_, pageIndex) => {
+                    const image = makeElement("img");
+                    image.alt = `${score.title} — page ${pageIndex + 1}`;
+                    image.draggable = false;
+                    paper.appendChild(image);
+                    return image;
+                });
+                const cursor = makeElement("div", "cursor");
+                paper.appendChild(cursor);
+
+                const pager = makeElement("div", "pager");
+                const prevButton = makeButton("<-", "previous page");
+                const pageLabel = makeElement("span", "", "");
+                const nextButton = makeButton("->", "next page");
+                const fullscreenButton = makeButton("expand", "full screen");
+                prevButton.className = nextButton.className = "lig";
+                pager.append(prevButton, pageLabel, nextButton, makeElement("span", "grow"));
+                if (viewer.requestFullscreen) pager.appendChild(fullscreenButton);
+
+                const links = makeElement("div", "ext");
+                viewer.append(player, paper, pager, links);
+
+                let isScrubbing = false;
+                let seekPending = false;
+                let seekPendingTimer = 0;
+
+                const playback = {
+                    audio,
+                    animationFrame: 0,
+                    shownPage: -1,
+                    cursorPage: -1
+                };
+                current = playback;
+
+                const showPage = (requestedPage) => {
+                    const pageIndex = Math.max(0, Math.min(pageCount - 1, requestedPage));
+
+                    for (let nearby = pageIndex - 1; nearby <= pageIndex + 1; nearby++) {
+                        const image = pageImages[nearby];
+                        if (image && !image.getAttribute("src")) {
+                            image.src = `/music/scores/${score.id}-${nearby + 1}.svg`;
+                        }
+                    }
+
+                    pageImages.forEach((image, i) => {
+                        const isShown = i === pageIndex;
+                        image.classList.toggle("on", isShown);
+                        image.setAttribute("aria-hidden", String(!isShown));
+                    });
+
+                    playback.shownPage = pageIndex;
+                    pageLabel.textContent = `page ${pageIndex + 1} / ${pageCount}`;
+                    prevButton.disabled = pageIndex === 0;
+                    nextButton.disabled = pageIndex === pageCount - 1;
+                };
+
+                const lastEventAtOrBefore = (ms) => {
+                    let low = 0;
+                    let high = events.length - 1;
+                    let best = 0;
+                    while (low <= high) {
+                        const middle = (low + high) >> 1;
+                        if (events[middle].time <= ms) {
+                            best = middle;
+                            low = middle + 1;
+                        } else {
+                            high = middle - 1;
+                        }
+                    }
+                    return best;
+                };
+
+                const toPercent = (value, pageSize) => `${(value / SPOS_UNIT / pageSize) * 100}%`;
+
+                const syncCursor = (forceShow, atMs) => {
+                    if (!events.length) return;
+                    const ms = atMs ?? audio.currentTime * 1000;
+                    const index = lastEventAtOrBefore(ms);
+                    const note = events[index];
+                    const nextNote = events[index + 1];
+                    let x = note.x;
+
+                    const glidesToNext = nextNote
+                        && nextNote.page === note.page
+                        && Math.abs(nextNote.y - note.y) < 1
+                        && nextNote.time > note.time;
+                    if (glidesToNext) {
+                        const progress = Math.min(1, Math.max(0, (ms - note.time) / (nextNote.time - note.time)));
+                        x += (nextNote.x - note.x) * progress;
+                    }
+
+                    if (forceShow || note.page !== playback.cursorPage) showPage(note.page);
+                    playback.cursorPage = note.page;
+                    cursor.style.left = toPercent(x, PAGE_WIDTH);
+                    cursor.style.top = toPercent(note.y, PAGE_HEIGHT);
+                    cursor.style.height = toPercent(note.height, PAGE_HEIGHT);
+                    cursor.style.visibility = playback.shownPage === note.page ? "visible" : "hidden";
+                };
+
+                const loop = () => {
+                    if (!isScrubbing) syncCursor(false);
+                    if (!audio.paused) playback.animationFrame = requestAnimationFrame(loop);
+                };
+
+                const totalSeconds = () => {
+                    if (audio.duration && isFinite(audio.duration)) return audio.duration;
+                    const [minutes, seconds] = score.length.split(":").map(Number);
+                    return minutes * 60 + seconds;
+                };
+
+                const seekTo = (seconds) => {
+                    seekPending = true;
+                    clearTimeout(seekPendingTimer);
+                    seekPendingTimer = setTimeout(() => { seekPending = false; }, 1500);
+                    audio.currentTime = Math.max(0, Math.min(totalSeconds(), seconds));
+                };
+
+                const togglePlay = () => {
+                    if (audio.paused) audio.play().catch(() => { });
+                    else audio.pause();
+                };
+
+                const turnPage = (delta) => {
+                    showPage(playback.shownPage + delta);
+                    syncCursor(false);
+                };
+
+                playButton.addEventListener("click", togglePlay);
+
+                audio.addEventListener("play", () => {
+                    playButton.textContent = "pause";
+                    cancelAnimationFrame(playback.animationFrame);
+                    loop();
+                });
+                audio.addEventListener("pause", () => { playButton.textContent = "play"; });
+                audio.addEventListener("ended", () => {
+                    playButton.textContent = "play";
+                    seekTo(0);
+                });
+                audio.addEventListener("seeked", () => {
+                    seekPending = false;
+                    clearTimeout(seekPendingTimer);
+                    syncCursor(true);
+                });
+                audio.addEventListener("timeupdate", () => {
+                    if (isScrubbing || seekPending) return;
+                    seekBar.value = (audio.currentTime / totalSeconds()) * SEEK_STEPS;
+                    timeLabel.textContent = `${formatTime(audio.currentTime)} / ${formatTime(totalSeconds())}`;
+                });
+
+                seekBar.addEventListener("pointerdown", () => { isScrubbing = true; });
+                seekBar.addEventListener("input", () => {
+                    isScrubbing = true;
+                    const seconds = (seekBar.value / SEEK_STEPS) * totalSeconds();
+                    timeLabel.textContent = `${formatTime(seconds)} / ${formatTime(totalSeconds())}`;
+                    syncCursor(true, seconds * 1000);
+                });
+                seekBar.addEventListener("change", () => {
+                    seekTo((seekBar.value / SEEK_STEPS) * totalSeconds());
+                    isScrubbing = false;
+                });
+
+                const endScrub = () => setTimeout(() => { isScrubbing = false; }, 0);
+                const cancelScrub = () => { isScrubbing = false; };
+                window.addEventListener("pointerup", endScrub);
+                window.addEventListener("pointercancel", cancelScrub);
+
+                paper.addEventListener("click", (clickEvent) => {
+                    const rect = paper.getBoundingClientRect();
+                    const clickX = ((clickEvent.clientX - rect.left) / rect.width) * PAGE_WIDTH * SPOS_UNIT;
+                    const clickY = ((clickEvent.clientY - rect.top) / rect.height) * PAGE_HEIGHT * SPOS_UNIT;
+                    let nearest = null;
+                    let nearestDistance = Infinity;
+
+                    for (const note of events) {
+                        if (note.page !== playback.shownPage) continue;
+                        const top = note.y;
+                        const bottom = note.y + note.height;
+                        const verticalGap = clickY < top ? top - clickY : clickY > bottom ? clickY - bottom : 0;
+                        const distance = verticalGap * 4 + Math.abs(note.x - clickX);
+                        if (distance < nearestDistance) {
+                            nearestDistance = distance;
+                            nearest = note;
+                        }
+                    }
+
+                    if (nearest) seekTo(nearest.time / 1000);
+                });
+
+                const updateFullscreenLabel = () => {
+                    fullscreenButton.textContent = document.fullscreenElement ? "close" : "expand";
+                };
+                fullscreenButton.addEventListener("click", () => {
+                    if (document.fullscreenElement) document.exitFullscreen();
+                    else viewer.requestFullscreen();
+                });
+                document.addEventListener("fullscreenchange", updateFullscreenLabel);
+
+                prevButton.addEventListener("click", () => turnPage(-1));
+                nextButton.addEventListener("click", () => turnPage(1));
+
+                playback.togglePlay = togglePlay;
+                playback.turnPage = turnPage;
+                playback.cleanup = () => {
+                    clearTimeout(seekPendingTimer);
+                    window.removeEventListener("pointerup", endScrub);
+                    window.removeEventListener("pointercancel", cancelScrub);
+                    document.removeEventListener("fullscreenchange", updateFullscreenLabel);
+                };
+
+                showPage(0);
+                syncCursor(true);
+            };
+
+            const selectScore = (id, updateHash) => {
+                const foundIndex = SCORES.findIndex((score) => score.id === id);
+                const index = foundIndex < 0 ? 0 : foundIndex;
+                const score = SCORES[index];
+                if (shownScoreId === score.id) return;
+                shownScoreId = score.id;
+
+                scoreButtons.forEach((button, i) => button.classList.toggle("on", i === index));
+                if (updateHash) history.replaceState(null, "", `#${score.id}`);
+                teardown();
+
+                const request = {};
+                activeRequest = request;
+                const isFirstLoad = !viewer.firstChild;
+                const heldHeight = viewer.offsetHeight;
+                viewer.classList.add("swap");
+
+                const fadeOut = new Promise((resolve) => setTimeout(resolve, isFirstLoad ? 0 : 230));
+                const scoreData = fetch(`/music/scores/${score.id}.spos`)
+                    .then((response) => {
+                        if (!response.ok) throw new Error("missing");
+                        return response.text();
+                    })
+                    .then(parseSpos)
+                    .catch(() => null);
+
+                Promise.all([fadeOut, scoreData]).then(([, data]) => {
+                    if (activeRequest !== request) return;
+                    viewer.textContent = "";
+                    viewer.style.minHeight = heldHeight ? `${heldHeight}px` : "";
+
+                    const header = makeElement("div", "vhead");
+                    header.appendChild(makeElement("h2", "", score.title));
+                    header.appendChild(makeElement("p", "by", `${score.by} · ${ENSEMBLE} (${PARTS})`));
+                    viewer.appendChild(header);
+
+                    try {
+                        if (data && data.pageCount) buildViewer(score, data);
+                        else showEmpty(score);
+                    } catch {
+                        showEmpty(score);
+                    }
+
+                    void viewer.offsetWidth;
+                    viewer.classList.remove("swap");
+                    setTimeout(() => {
+                        if (activeRequest === request) viewer.style.minHeight = "";
+                    }, 400);
+                });
+            };
+
+            document.addEventListener("keydown", (keyEvent) => {
+                if (!current || keyEvent.target.closest("input, textarea, a, button")) return;
+                if (keyEvent.key === " ") {
+                    keyEvent.preventDefault();
+                    current.togglePlay();
+                } else if (keyEvent.key === "ArrowRight") {
+                    current.turnPage(1);
+                } else if (keyEvent.key === "ArrowLeft") {
+                    current.turnPage(-1);
+                }
+            });
+
+            const scoreIdFromHash = () => location.hash.slice(1);
+            selectScore(scoreIdFromHash(), false);
+            window.addEventListener("hashchange", () => selectScore(scoreIdFromHash(), false));
+        })();
+    </script>
+    <script src="../bg.js"></script>
+</body>
+
+</html>
