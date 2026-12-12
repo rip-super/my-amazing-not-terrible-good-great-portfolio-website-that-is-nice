@@ -62,6 +62,7 @@
             const PAGE_HEIGHT = 13200;
             const SPOS_UNIT = 12;
             const SEEK_STEPS = 1000;
+            const END_SILENCE = 1.5;
 
             let current = null;
             let shownScoreId = null;
@@ -131,6 +132,7 @@
                     const position = {
                         x: +node.getAttribute("x"),
                         y: +node.getAttribute("y"),
+                        width: +node.getAttribute("sx") || 0,
                         height: +node.getAttribute("sy"),
                         page: +node.getAttribute("page")
                     };
@@ -145,7 +147,32 @@
                 });
                 events.sort((a, b) => a.time - b.time);
 
-                return { events, pageCount };
+                const rightEdge = events.reduce((max, e) => Math.max(max, e.x + e.width), 0);
+
+                return { events, pageCount, rightEdge };
+            };
+
+            const findSoundEnd = async (url) => {
+                const response = await fetch(url);
+                const fileData = await response.arrayBuffer();
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                try {
+                    const decoded = await context.decodeAudioData(fileData);
+                    const threshold = 0.01;
+                    let lastLoudSample = 0;
+                    for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+                        const samples = decoded.getChannelData(channel);
+                        for (let i = samples.length - 1; i > lastLoudSample; i--) {
+                            if (Math.abs(samples[i]) > threshold) {
+                                lastLoudSample = i;
+                                break;
+                            }
+                        }
+                    }
+                    return (lastLoudSample / decoded.sampleRate) * 1000;
+                } finally {
+                    context.close();
+                }
             };
 
             const teardown = () => {
@@ -166,9 +193,13 @@
                 viewer.appendChild(emptyBox);
             };
 
-            const buildViewer = (score, { events, pageCount }) => {
+            const buildViewer = (score, { events, pageCount, rightEdge }) => {
                 const audio = new Audio(`/music/scores/${score.id}.mp3`);
                 audio.preload = "auto";
+                let soundEndMs = null;
+                findSoundEnd(`/music/scores/${score.id}.mp3`)
+                    .then((ms) => { soundEndMs = ms; })
+                    .catch(() => { });
 
                 const player = makeElement("div", "player");
                 const playButton = makeButton("play", "play or pause");
@@ -264,13 +295,24 @@
                     const nextNote = events[index + 1];
                     let x = note.x;
 
-                    const glidesToNext = nextNote
+                    const nextOnSameLine = nextNote
                         && nextNote.page === note.page
-                        && Math.abs(nextNote.y - note.y) < 1
-                        && nextNote.time > note.time;
-                    if (glidesToNext) {
-                        const progress = Math.min(1, Math.max(0, (ms - note.time) / (nextNote.time - note.time)));
-                        x += (nextNote.x - note.x) * progress;
+                        && Math.abs(nextNote.y - note.y) < 1;
+
+                    const endX = nextOnSameLine
+                        ? nextNote.x
+                        : nextNote
+                            ? note.x + note.width
+                            : Math.max(note.x + note.width, rightEdge);
+
+                    const fallbackEnd = totalSeconds() * 1000 - END_SILENCE * 1000;
+                    const endTime = nextNote
+                        ? nextNote.time
+                        : Math.max(note.time + 1, soundEndMs ?? fallbackEnd);
+
+                    if (endTime > note.time) {
+                        const progress = Math.min(1, Math.max(0, (ms - note.time) / (endTime - note.time)));
+                        x += (endX - note.x) * progress;
                     }
 
                     if (forceShow || note.page !== playback.cursorPage) showPage(note.page);
