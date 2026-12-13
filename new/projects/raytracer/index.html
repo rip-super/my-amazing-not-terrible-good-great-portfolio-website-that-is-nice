@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#121316">
+    <title>rust raytracer | Sahil Dash</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="/favicon.ico">
+</head>
+
+<body>
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <main class="page inner detail">
+        <div class="col mid" data-quiet>
+            <nav class="nav site" aria-label="site">
+                <a class="go" href="/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">&lt;-</span></span><span class="lb">home</span></a>
+                <a class="go" href="/about"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">about</span></a>
+                <a class="go" href="/projects" aria-current="page"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">projects</span></a>
+                <a class="go" href="/music"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">music</span></a>
+                <a class="go" href="/background"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">background</span></a>
+            </nav>
+
+            <a class="shot" href="/projects/images/rust-raytracer.png" id="hero" style="view-transition-name: p-raytracer"><img src="/projects/images/rust-raytracer.png" alt="rust raytracer screenshot"></a>
+
+            <header class="title">
+                <h1>rust raytracer</h1>
+                <p class="tags">rust &middot; graphics &middot; raytracing</p>
+                <div class="ext"><a class="out" href="https://github.com/rip-super/rust-raytracer" target="_blank" rel="noopener">github</a></div>
+            </header>
+
+            <p class="lead">a rust implementation of the book <a class="ul" href="https://raytracing.github.io/books/RayTracingInOneWeekend.html" target="_blank" rel="noopener">ray tracing in one weekend</a>. supports ppm output, window display, anti-aliasing, parallelism with rayon, and customizable scenes and cameras.</p>
+
+            <nav class="pn" aria-label="more projects">
+                <a class="back" href="/projects/mandelbrot/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">&lt;-</span></span><span class="lb">mandelbrot set viewer</span></a>
+                <a class="go" href="/projects/brainfuck/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">brainfuck interpreter</span></a>
+            </nav>
+        </div>
+    </main>
+
+    <div id="lightbox" aria-hidden="true"><img id="lightbox-img" alt=""></div>
+
+    <script>
+        (function () {
+            var box = document.getElementById("lightbox");
+            var img = document.getElementById("lightbox-img");
+            var close = function () { box.classList.remove("show"); box.setAttribute("aria-hidden", "true"); };
+            document.getElementById("hero").addEventListener("click", function (e) {
+                e.preventDefault();
+                img.src = this.href;
+                box.classList.add("show");
+                box.setAttribute("aria-hidden", "false");
+            });
+            box.addEventListener("click", close);
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+        })();
+    </script>
+    <script src="../../bg.js"></script>
+</body>
+
+</html>

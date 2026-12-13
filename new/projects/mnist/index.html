@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#121316">
+    <title>mnist | Sahil Dash</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="/favicon.ico">
+</head>
+
+<body>
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <main class="page inner detail">
+        <div class="col mid" data-quiet>
+            <nav class="nav site" aria-label="site">
+                <a class="go" href="/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">&lt;-</span></span><span class="lb">home</span></a>
+                <a class="go" href="/about"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">about</span></a>
+                <a class="go" href="/projects" aria-current="page"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">projects</span></a>
+                <a class="go" href="/music"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">music</span></a>
+                <a class="go" href="/background"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">background</span></a>
+            </nav>
+
+            <a class="shot" href="/projects/images/MNIST.png" id="hero" style="view-transition-name: p-mnist"><img src="/projects/images/MNIST.png" alt="mnist screenshot"></a>
+
+            <header class="title">
+                <h1>mnist</h1>
+                <p class="tags">python &middot; machine learning &middot; pytorch</p>
+                <div class="ext"><a class="out" href="https://github.com/rip-super/MNIST" target="_blank" rel="noopener">github</a></div>
+            </header>
+
+            <p class="lead">three implementations of the mnist handwritten digit classifier: pytorch, tensorflow, and a "from scratch" version using only numpy. auto-download for the pytorch dataset; kaggle required for the scratch/tensorflow versions.</p>
+
+            <nav class="pn" aria-label="more projects">
+                <a class="back" href="/projects/flappy-bird-ai/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">&lt;-</span></span><span class="lb">flappy bird ai</span></a>
+                <a class="go" href="/projects/rust-types/"><span class="mark" aria-hidden="true"><span class="sl">/</span><span class="ar">-&gt;</span></span><span class="lb">custom rust types</span></a>
+            </nav>
+        </div>
+    </main>
+
+    <div id="lightbox" aria-hidden="true"><img id="lightbox-img" alt=""></div>
+
+    <script>
+        (function () {
+            var box = document.getElementById("lightbox");
+            var img = document.getElementById("lightbox-img");
+            var close = function () { box.classList.remove("show"); box.setAttribute("aria-hidden", "true"); };
+            document.getElementById("hero").addEventListener("click", function (e) {
+                e.preventDefault();
+                img.src = this.href;
+                box.classList.add("show");
+                box.setAttribute("aria-hidden", "false");
+            });
+            box.addEventListener("click", close);
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+        })();
+    </script>
+    <script src="../../bg.js"></script>
+</body>
+
+</html>
