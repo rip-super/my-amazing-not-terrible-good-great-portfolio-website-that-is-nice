@@ -1,0 +1,47 @@
+@import url("../shared.css");
+
+.about {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 2rem;
+}
+
+.about .col {
+    width: min(100%, 36rem);
+    margin-inline: auto;
+    display: grid;
+    gap: 1.75rem;
+}
+
+.about .head {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.about .head img {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.about .prose {
+    display: grid;
+    gap: 1rem;
+}
+
+.about .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 1rem;
+}
+
+.about .elsewhere .who {
+    color: var(--dim);
+    flex-basis: 100%;
+}

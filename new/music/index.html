@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#121316">
     <title>Music | Sahil Dash</title>
-    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="/music/style.css">
     <link rel="icon" href="/favicon.ico">
 </head>
 
@@ -56,454 +56,456 @@
         ];
 
         (() => {
-            const scoreList = document.getElementById("scores");
-            const viewer = document.getElementById("viewer");
-            const PAGE_WIDTH = 10200;
-            const PAGE_HEIGHT = 13200;
-            const SPOS_UNIT = 12;
-            const SEEK_STEPS = 1000;
-            const END_SILENCE = 1.5;
+            const listContainer = document.getElementById("scores");
+            const sheetBox = document.getElementById("viewer");
+            const SHEET_W = 10200;
+            const SHEET_H = 13200;
+            const UNIT_SCALE = 12;
+            const SLIDER_MAX = 1000;
+            const TAIL_SILENCE_SEC = 1.5;
 
-            let current = null;
-            let shownScoreId = null;
-            let activeRequest = null;
+            let activeSession = null;
+            let loadedId = null;
+            let latestFetchToken = null;
 
             document.getElementById("count").textContent = ` [${SCORES.length}]`;
 
-            const makeElement = (tag, className, text) => {
-                const node = document.createElement(tag);
-                if (className) node.className = className;
-                if (text != null) node.textContent = text;
-                return node;
-            };
+            function buildEl(tagName, cls, labelText) {
+                const el = document.createElement(tagName);
+                if (cls) el.className = cls;
+                if (labelText != null) el.textContent = labelText;
+                return el;
+            }
 
-            const makeButton = (text, ariaLabel) => {
-                const button = makeElement("button", "", text);
-                button.type = "button";
-                if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
-                return button;
-            };
+            function buildBtn(labelText, ariaDesc) {
+                const btn = buildEl("button", "", labelText);
+                btn.type = "button";
+                if (ariaDesc) btn.setAttribute("aria-label", ariaDesc);
+                return btn;
+            }
 
-            const makeLink = (className, text, href) => {
-                const link = makeElement("a", className, text);
-                link.href = href;
-                link.target = "_blank";
-                link.rel = "noopener";
-                return link;
-            };
+            function buildExternalLink(cls, labelText, url) {
+                const anchor = buildEl("a", cls, labelText);
+                anchor.href = url;
+                anchor.target = "_blank";
+                anchor.rel = "noopener";
+                return anchor;
+            }
 
-            const formatTime = (seconds) => {
-                if (!isFinite(seconds)) return "0:00";
-                const minutes = Math.floor(seconds / 60);
-                const remainder = Math.floor(seconds % 60);
-                return `${minutes}:${String(remainder).padStart(2, "0")}`;
-            };
+            function clockFormat(secVal) {
+                if (!isFinite(secVal)) return "0:00";
+                const mins = Math.floor(secVal / 60);
+                const secs = Math.floor(secVal % 60);
+                return `${mins}:${String(secs).padStart(2, "0")}`;
+            }
 
-            const makeArrowMark = () => {
-                const mark = makeElement("span", "mark");
-                mark.setAttribute("aria-hidden", "true");
-                mark.appendChild(makeElement("span", "sl", "/"));
-                mark.appendChild(makeElement("span", "ar", "->"));
-                return mark;
-            };
+            function makeGlyph() {
+                const wrapper = buildEl("span", "mark");
+                wrapper.setAttribute("aria-hidden", "true");
+                wrapper.appendChild(buildEl("span", "sl", "/"));
+                wrapper.appendChild(buildEl("span", "ar", "->"));
+                return wrapper;
+            }
 
-            const scoreButtons = SCORES.map((score) => {
-                const item = makeElement("li");
-                const button = makeElement("button", "score");
-                button.type = "button";
-                const titleRow = makeElement("span", "t");
-                titleRow.appendChild(makeArrowMark());
-                titleRow.appendChild(makeElement("span", "lb", score.title));
-                button.appendChild(titleRow);
-                button.appendChild(makeElement("span", "by", score.by));
-                button.appendChild(makeElement("span", "meta", `${ENSEMBLE} - ${score.length}`));
-                button.addEventListener("click", () => selectScore(score.id, true));
-                item.appendChild(button);
-                scoreList.appendChild(item);
-                return button;
+            const menuButtons = SCORES.map((piece) => {
+                const row = buildEl("li");
+                const trigger = buildEl("button", "score");
+                trigger.type = "button";
+                const headingLine = buildEl("span", "t");
+                headingLine.appendChild(makeGlyph());
+                headingLine.appendChild(buildEl("span", "lb", piece.title));
+                trigger.appendChild(headingLine);
+                trigger.appendChild(buildEl("span", "by", piece.by));
+                trigger.appendChild(buildEl("span", "meta", `${ENSEMBLE} - ${piece.length}`));
+                trigger.addEventListener("click", () => pickPiece(piece.id, true));
+                row.appendChild(trigger);
+                listContainer.appendChild(row);
+                return trigger;
             });
 
-            const parseSpos = (text) => {
-                const xml = new DOMParser().parseFromString(text, "application/xml");
-                const positionsById = {};
-                let pageCount = 0;
+            function readSposXml(rawXml) {
+                const doc = new DOMParser().parseFromString(rawXml, "application/xml");
+                const coordsMap = {};
+                let totalPages = 0;
 
-                xml.querySelectorAll("elements > element").forEach((node) => {
-                    const position = {
-                        x: +node.getAttribute("x"),
-                        y: +node.getAttribute("y"),
-                        width: +node.getAttribute("sx") || 0,
-                        height: +node.getAttribute("sy"),
-                        page: +node.getAttribute("page")
+                doc.querySelectorAll("elements > element").forEach((elemNode) => {
+                    const box = {
+                        x: +elemNode.getAttribute("x"),
+                        y: +elemNode.getAttribute("y"),
+                        width: +elemNode.getAttribute("sx") || 0,
+                        height: +elemNode.getAttribute("sy"),
+                        page: +elemNode.getAttribute("page")
                     };
-                    positionsById[node.getAttribute("id")] = position;
-                    pageCount = Math.max(pageCount, position.page + 1);
+                    coordsMap[elemNode.getAttribute("id")] = box;
+                    totalPages = Math.max(totalPages, box.page + 1);
                 });
 
-                const events = [];
-                xml.querySelectorAll("events > event").forEach((node) => {
-                    const position = positionsById[node.getAttribute("elid")];
-                    if (position) events.push({ time: +node.getAttribute("position"), ...position });
+                const cueList = [];
+                doc.querySelectorAll("events > event").forEach((evNode) => {
+                    const box = coordsMap[evNode.getAttribute("elid")];
+                    if (box) cueList.push({ time: +evNode.getAttribute("position"), ...box });
                 });
-                events.sort((a, b) => a.time - b.time);
+                cueList.sort((first, second) => first.time - second.time);
 
-                const rightEdge = events.reduce((max, e) => Math.max(max, e.x + e.width), 0);
+                const maxRight = cueList.reduce((acc, item) => Math.max(acc, item.x + item.width), 0);
 
-                return { events, pageCount, rightEdge };
-            };
+                return { events: cueList, pageCount: totalPages, rightEdge: maxRight };
+            }
 
-            const findSoundEnd = async (url) => {
-                const response = await fetch(url);
-                const fileData = await response.arrayBuffer();
-                const context = new (window.AudioContext || window.webkitAudioContext)();
+            async function measureAudioTailMs(mp3Url) {
+                const res = await fetch(mp3Url);
+                const rawBytes = await res.arrayBuffer();
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 try {
-                    const decoded = await context.decodeAudioData(fileData);
-                    const threshold = 0.01;
-                    let lastLoudSample = 0;
-                    for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-                        const samples = decoded.getChannelData(channel);
-                        for (let i = samples.length - 1; i > lastLoudSample; i--) {
-                            if (Math.abs(samples[i]) > threshold) {
-                                lastLoudSample = i;
+                    const pcmBuffer = await audioCtx.decodeAudioData(rawBytes);
+                    const minLevel = 0.01;
+                    let lastActiveSample = 0;
+                    for (let ch = 0; ch < pcmBuffer.numberOfChannels; ch++) {
+                        const samples = pcmBuffer.getChannelData(ch);
+                        for (let idx = samples.length - 1; idx > lastActiveSample; idx--) {
+                            if (Math.abs(samples[idx]) > minLevel) {
+                                lastActiveSample = idx;
                                 break;
                             }
                         }
                     }
-                    return (lastLoudSample / decoded.sampleRate) * 1000;
+                    return (lastActiveSample / pcmBuffer.sampleRate) * 1000;
                 } finally {
-                    context.close();
+                    audioCtx.close();
                 }
-            };
+            }
 
-            const teardown = () => {
-                if (!current) return;
-                current.audio.pause();
-                current.audio.removeAttribute("src");
-                current.audio.load();
-                cancelAnimationFrame(current.animationFrame);
-                current.cleanup();
-                current = null;
+            function cleanUpSession() {
+                if (!activeSession) return;
+                activeSession.audio.pause();
+                activeSession.audio.removeAttribute("src");
+                activeSession.audio.load();
+                cancelAnimationFrame(activeSession.animationFrame);
+                activeSession.cleanup();
+                activeSession = null;
                 if (document.fullscreenElement) document.exitFullscreen();
-            };
+            }
 
-            const showEmpty = (score) => {
-                const emptyBox = makeElement("div", "empty");
-                emptyBox.appendChild(makeElement("span", "", "the score and recording for this one aren't on this site yet."));
-                emptyBox.appendChild(makeLink("out", "read and listen on musescore", score.musescore || PROFILE));
-                viewer.appendChild(emptyBox);
-            };
+            function renderFallback(piece) {
+                const notice = buildEl("div", "empty");
+                notice.appendChild(buildEl("span", "", "the score and recording for this one aren't on this site yet."));
+                notice.appendChild(buildExternalLink("out", "read and listen on musescore", piece.musescore || PROFILE));
+                sheetBox.appendChild(notice);
+            }
 
-            const buildViewer = (score, { events, pageCount, rightEdge }) => {
-                const audio = new Audio(`/music/scores/${score.id}.mp3`);
+            function setupScorePlayer(piece, { events, pageCount, rightEdge }) {
+                const audio = new Audio(`/music/scores/${piece.id}.mp3`);
                 audio.preload = "auto";
-                let soundEndMs = null;
-                findSoundEnd(`/music/scores/${score.id}.mp3`)
-                    .then((ms) => { soundEndMs = ms; })
+                let realEndMs = null;
+                measureAudioTailMs(`/music/scores/${piece.id}.mp3`)
+                    .then((endMs) => { realEndMs = endMs; })
                     .catch(() => { });
 
-                const player = makeElement("div", "player");
-                const playButton = makeButton("play", "play or pause");
-                const seekBar = makeElement("input");
-                seekBar.type = "range";
-                seekBar.min = 0;
-                seekBar.max = SEEK_STEPS;
-                seekBar.value = 0;
-                seekBar.setAttribute("aria-label", "seek");
-                const timeLabel = makeElement("span", "", `0:00 / ${score.length}`);
-                player.append(playButton, seekBar, timeLabel);
+                const transportBar = buildEl("div", "player");
+                const playToggleBtn = buildBtn("play", "play or pause");
+                const scrubSlider = buildEl("input");
+                scrubSlider.type = "range";
+                scrubSlider.min = 0;
+                scrubSlider.max = SLIDER_MAX;
+                scrubSlider.value = 0;
+                scrubSlider.setAttribute("aria-label", "seek");
+                const durationReadout = buildEl("span", "", `0:00 / ${piece.length}`);
+                transportBar.append(playToggleBtn, scrubSlider, durationReadout);
 
-                const paper = makeElement("div", "paper");
-                const pageImages = Array.from({ length: pageCount }, (_, pageIndex) => {
-                    const image = makeElement("img");
-                    image.alt = `${score.title} — page ${pageIndex + 1}`;
-                    image.draggable = false;
-                    paper.appendChild(image);
-                    return image;
+                const pageStage = buildEl("div", "paper");
+                const pageImgs = Array.from({ length: pageCount }, (_, pIdx) => {
+                    const imgEl = buildEl("img");
+                    imgEl.alt = `${piece.title} — page ${pIdx + 1}`;
+                    imgEl.draggable = false;
+                    pageStage.appendChild(imgEl);
+                    return imgEl;
                 });
-                const cursor = makeElement("div", "cursor");
-                paper.appendChild(cursor);
+                const playheadBar = buildEl("div", "cursor");
+                pageStage.appendChild(playheadBar);
 
-                const pager = makeElement("div", "pager");
-                const prevButton = makeButton("<-", "previous page");
-                const pageLabel = makeElement("span", "", "");
-                const nextButton = makeButton("->", "next page");
-                const fullscreenButton = makeButton("expand", "full screen");
-                prevButton.className = nextButton.className = "lig";
-                pager.append(prevButton, pageLabel, nextButton, makeElement("span", "grow"));
-                if (viewer.requestFullscreen) pager.appendChild(fullscreenButton);
+                const navBar = buildEl("div", "pager");
+                const backPageBtn = buildBtn("<-", "previous page");
+                const pageCounter = buildEl("span", "", "");
+                const fwdPageBtn = buildBtn("->", "next page");
+                const zoomBtn = buildBtn("expand", "full screen");
+                backPageBtn.className = fwdPageBtn.className = "lig";
+                navBar.append(backPageBtn, pageCounter, fwdPageBtn, buildEl("span", "grow"));
+                if (sheetBox.requestFullscreen) navBar.appendChild(zoomBtn);
 
-                const links = makeElement("div", "ext");
-                viewer.append(player, paper, pager, links);
+                const extraLinks = buildEl("div", "ext");
+                sheetBox.append(transportBar, pageStage, navBar, extraLinks);
 
-                let isScrubbing = false;
-                let seekPending = false;
-                let seekPendingTimer = 0;
+                let draggingSlider = false;
+                let waitingForSeek = false;
+                let seekGuardTimeout = 0;
 
-                const playback = {
+                const sessionState = {
                     audio,
                     animationFrame: 0,
                     shownPage: -1,
                     cursorPage: -1
                 };
-                current = playback;
+                activeSession = sessionState;
 
-                const showPage = (requestedPage) => {
-                    const pageIndex = Math.max(0, Math.min(pageCount - 1, requestedPage));
+                function displayPage(targetPage) {
+                    const clampedPage = Math.max(0, Math.min(pageCount - 1, targetPage));
 
-                    for (let nearby = pageIndex - 1; nearby <= pageIndex + 1; nearby++) {
-                        const image = pageImages[nearby];
-                        if (image && !image.getAttribute("src")) {
-                            image.src = `/music/scores/${score.id}-${nearby + 1}.svg`;
+                    for (let neighbor = clampedPage - 1; neighbor <= clampedPage + 1; neighbor++) {
+                        const targetImg = pageImgs[neighbor];
+                        if (targetImg && !targetImg.getAttribute("src")) {
+                            targetImg.src = `/music/scores/${piece.id}-${neighbor + 1}.svg`;
                         }
                     }
 
-                    pageImages.forEach((image, i) => {
-                        const isShown = i === pageIndex;
-                        image.classList.toggle("on", isShown);
-                        image.setAttribute("aria-hidden", String(!isShown));
+                    pageImgs.forEach((imgEl, idx) => {
+                        const active = idx === clampedPage;
+                        imgEl.classList.toggle("on", active);
+                        imgEl.setAttribute("aria-hidden", String(!active));
                     });
 
-                    playback.shownPage = pageIndex;
-                    pageLabel.textContent = `page ${pageIndex + 1} / ${pageCount}`;
-                    prevButton.disabled = pageIndex === 0;
-                    nextButton.disabled = pageIndex === pageCount - 1;
-                };
+                    sessionState.shownPage = clampedPage;
+                    pageCounter.textContent = `page ${clampedPage + 1} / ${pageCount}`;
+                    backPageBtn.disabled = clampedPage === 0;
+                    fwdPageBtn.disabled = clampedPage === pageCount - 1;
+                }
 
-                const lastEventAtOrBefore = (ms) => {
-                    let low = 0;
-                    let high = events.length - 1;
-                    let best = 0;
-                    while (low <= high) {
-                        const middle = (low + high) >> 1;
-                        if (events[middle].time <= ms) {
-                            best = middle;
-                            low = middle + 1;
+                function findCueIndex(timeMs) {
+                    let lo = 0;
+                    let hi = events.length - 1;
+                    let bestIdx = 0;
+                    while (lo <= hi) {
+                        const mid = (lo + hi) >> 1;
+                        if (events[mid].time <= timeMs) {
+                            bestIdx = mid;
+                            lo = mid + 1;
                         } else {
-                            high = middle - 1;
+                            hi = mid - 1;
                         }
                     }
-                    return best;
-                };
+                    return bestIdx;
+                }
 
-                const toPercent = (value, pageSize) => `${(value / SPOS_UNIT / pageSize) * 100}%`;
+                function scaleToPct(rawCoord, fullSpan) {
+                    return `${(rawCoord / UNIT_SCALE / fullSpan) * 100}%`;
+                }
 
-                const syncCursor = (forceShow, atMs) => {
+                function updatePlayhead(forcePageFlip, customMs) {
                     if (!events.length) return;
-                    const ms = atMs ?? audio.currentTime * 1000;
-                    const index = lastEventAtOrBefore(ms);
-                    const note = events[index];
-                    const nextNote = events[index + 1];
-                    let x = note.x;
+                    const nowMs = customMs ?? audio.currentTime * 1000;
+                    const cueIdx = findCueIndex(nowMs);
+                    const currCue = events[cueIdx];
+                    const upcomingCue = events[cueIdx + 1];
+                    let cursorX = currCue.x;
 
-                    const nextOnSameLine = nextNote
-                        && nextNote.page === note.page
-                        && Math.abs(nextNote.y - note.y) < 1;
+                    const sameSystemLine = upcomingCue
+                        && upcomingCue.page === currCue.page
+                        && Math.abs(upcomingCue.y - currCue.y) < 1;
 
-                    const endX = nextOnSameLine
-                        ? nextNote.x
-                        : nextNote
-                            ? note.x + note.width
-                            : Math.max(note.x + note.width, rightEdge);
+                    const targetX = sameSystemLine
+                        ? upcomingCue.x
+                        : upcomingCue
+                            ? currCue.x + currCue.width
+                            : Math.max(currCue.x + currCue.width, rightEdge);
 
-                    const fallbackEnd = totalSeconds() * 1000 - END_SILENCE * 1000;
-                    const endTime = nextNote
-                        ? nextNote.time
-                        : Math.max(note.time + 1, soundEndMs ?? fallbackEnd);
+                    const fallbackEndMs = getTotalLengthSec() * 1000 - TAIL_SILENCE_SEC * 1000;
+                    const cueEndMs = upcomingCue
+                        ? upcomingCue.time
+                        : Math.max(currCue.time + 1, realEndMs ?? fallbackEndMs);
 
-                    if (endTime > note.time) {
-                        const progress = Math.min(1, Math.max(0, (ms - note.time) / (endTime - note.time)));
-                        x += (endX - note.x) * progress;
+                    if (cueEndMs > currCue.time) {
+                        const ratio = Math.min(1, Math.max(0, (nowMs - currCue.time) / (cueEndMs - currCue.time)));
+                        cursorX += (targetX - currCue.x) * ratio;
                     }
 
-                    if (forceShow || note.page !== playback.cursorPage) showPage(note.page);
-                    playback.cursorPage = note.page;
-                    cursor.style.left = toPercent(x, PAGE_WIDTH);
-                    cursor.style.top = toPercent(note.y, PAGE_HEIGHT);
-                    cursor.style.height = toPercent(note.height, PAGE_HEIGHT);
-                    cursor.style.visibility = playback.shownPage === note.page ? "visible" : "hidden";
-                };
+                    if (forcePageFlip || currCue.page !== sessionState.cursorPage) displayPage(currCue.page);
+                    sessionState.cursorPage = currCue.page;
+                    playheadBar.style.left = scaleToPct(cursorX, SHEET_W);
+                    playheadBar.style.top = scaleToPct(currCue.y, SHEET_H);
+                    playheadBar.style.height = scaleToPct(currCue.height, SHEET_H);
+                    playheadBar.style.visibility = sessionState.shownPage === currCue.page ? "visible" : "hidden";
+                }
 
-                const loop = () => {
-                    if (!isScrubbing) syncCursor(false);
-                    if (!audio.paused) playback.animationFrame = requestAnimationFrame(loop);
-                };
+                function stepAnimation() {
+                    if (!draggingSlider) updatePlayhead(false);
+                    if (!audio.paused) sessionState.animationFrame = requestAnimationFrame(stepAnimation);
+                }
 
-                const totalSeconds = () => {
+                function getTotalLengthSec() {
                     if (audio.duration && isFinite(audio.duration)) return audio.duration;
-                    const [minutes, seconds] = score.length.split(":").map(Number);
-                    return minutes * 60 + seconds;
-                };
+                    const [m, s] = piece.length.split(":").map(Number);
+                    return m * 60 + s;
+                }
 
-                const seekTo = (seconds) => {
-                    seekPending = true;
-                    clearTimeout(seekPendingTimer);
-                    seekPendingTimer = setTimeout(() => { seekPending = false; }, 1500);
-                    audio.currentTime = Math.max(0, Math.min(totalSeconds(), seconds));
-                };
+                function jumpToSeconds(targetSec) {
+                    waitingForSeek = true;
+                    clearTimeout(seekGuardTimeout);
+                    seekGuardTimeout = setTimeout(() => { waitingForSeek = false; }, 1500);
+                    audio.currentTime = Math.max(0, Math.min(getTotalLengthSec(), targetSec));
+                }
 
-                const togglePlay = () => {
+                function flipPlayback() {
                     if (audio.paused) audio.play().catch(() => { });
                     else audio.pause();
-                };
+                }
 
-                const turnPage = (delta) => {
-                    showPage(playback.shownPage + delta);
-                    syncCursor(false);
-                };
+                function shiftPage(step) {
+                    displayPage(sessionState.shownPage + step);
+                    updatePlayhead(false);
+                }
 
-                playButton.addEventListener("click", togglePlay);
+                playToggleBtn.addEventListener("click", flipPlayback);
 
                 audio.addEventListener("play", () => {
-                    playButton.textContent = "pause";
-                    cancelAnimationFrame(playback.animationFrame);
-                    loop();
+                    playToggleBtn.textContent = "pause";
+                    cancelAnimationFrame(sessionState.animationFrame);
+                    stepAnimation();
                 });
-                audio.addEventListener("pause", () => { playButton.textContent = "play"; });
+                audio.addEventListener("pause", () => { playToggleBtn.textContent = "play"; });
                 audio.addEventListener("ended", () => {
-                    playButton.textContent = "play";
-                    seekTo(0);
+                    playToggleBtn.textContent = "play";
+                    jumpToSeconds(0);
                 });
                 audio.addEventListener("seeked", () => {
-                    seekPending = false;
-                    clearTimeout(seekPendingTimer);
-                    syncCursor(true);
+                    waitingForSeek = false;
+                    clearTimeout(seekGuardTimeout);
+                    updatePlayhead(true);
                 });
                 audio.addEventListener("timeupdate", () => {
-                    if (isScrubbing || seekPending) return;
-                    seekBar.value = (audio.currentTime / totalSeconds()) * SEEK_STEPS;
-                    timeLabel.textContent = `${formatTime(audio.currentTime)} / ${formatTime(totalSeconds())}`;
+                    if (draggingSlider || waitingForSeek) return;
+                    scrubSlider.value = (audio.currentTime / getTotalLengthSec()) * SLIDER_MAX;
+                    durationReadout.textContent = `${clockFormat(audio.currentTime)} / ${clockFormat(getTotalLengthSec())}`;
                 });
 
-                seekBar.addEventListener("pointerdown", () => { isScrubbing = true; });
-                seekBar.addEventListener("input", () => {
-                    isScrubbing = true;
-                    const seconds = (seekBar.value / SEEK_STEPS) * totalSeconds();
-                    timeLabel.textContent = `${formatTime(seconds)} / ${formatTime(totalSeconds())}`;
-                    syncCursor(true, seconds * 1000);
+                scrubSlider.addEventListener("pointerdown", () => { draggingSlider = true; });
+                scrubSlider.addEventListener("input", () => {
+                    draggingSlider = true;
+                    const previewSec = (scrubSlider.value / SLIDER_MAX) * getTotalLengthSec();
+                    durationReadout.textContent = `${clockFormat(previewSec)} / ${clockFormat(getTotalLengthSec())}`;
+                    updatePlayhead(true, previewSec * 1000);
                 });
-                seekBar.addEventListener("change", () => {
-                    seekTo((seekBar.value / SEEK_STEPS) * totalSeconds());
-                    isScrubbing = false;
+                scrubSlider.addEventListener("change", () => {
+                    jumpToSeconds((scrubSlider.value / SLIDER_MAX) * getTotalLengthSec());
+                    draggingSlider = false;
                 });
 
-                const endScrub = () => setTimeout(() => { isScrubbing = false; }, 0);
-                const cancelScrub = () => { isScrubbing = false; };
-                window.addEventListener("pointerup", endScrub);
-                window.addEventListener("pointercancel", cancelScrub);
+                const releaseScrub = () => setTimeout(() => { draggingSlider = false; }, 0);
+                const abortScrub = () => { draggingSlider = false; };
+                window.addEventListener("pointerup", releaseScrub);
+                window.addEventListener("pointercancel", abortScrub);
 
-                paper.addEventListener("click", (clickEvent) => {
-                    const rect = paper.getBoundingClientRect();
-                    const clickX = ((clickEvent.clientX - rect.left) / rect.width) * PAGE_WIDTH * SPOS_UNIT;
-                    const clickY = ((clickEvent.clientY - rect.top) / rect.height) * PAGE_HEIGHT * SPOS_UNIT;
-                    let nearest = null;
-                    let nearestDistance = Infinity;
+                pageStage.addEventListener("click", (evt) => {
+                    const boxRect = pageStage.getBoundingClientRect();
+                    const mappedX = ((evt.clientX - boxRect.left) / boxRect.width) * SHEET_W * UNIT_SCALE;
+                    const mappedY = ((evt.clientY - boxRect.top) / boxRect.height) * SHEET_H * UNIT_SCALE;
+                    let closestCue = null;
+                    let shortestDist = Infinity;
 
-                    for (const note of events) {
-                        if (note.page !== playback.shownPage) continue;
-                        const top = note.y;
-                        const bottom = note.y + note.height;
-                        const verticalGap = clickY < top ? top - clickY : clickY > bottom ? clickY - bottom : 0;
-                        const distance = verticalGap * 4 + Math.abs(note.x - clickX);
-                        if (distance < nearestDistance) {
-                            nearestDistance = distance;
-                            nearest = note;
+                    for (const item of events) {
+                        if (item.page !== sessionState.shownPage) continue;
+                        const topEdge = item.y;
+                        const bottomEdge = item.y + item.height;
+                        const yGap = mappedY < topEdge ? topEdge - mappedY : mappedY > bottomEdge ? mappedY - bottomEdge : 0;
+                        const scoreDist = yGap * 4 + Math.abs(item.x - mappedX);
+                        if (scoreDist < shortestDist) {
+                            shortestDist = scoreDist;
+                            closestCue = item;
                         }
                     }
 
-                    if (nearest) seekTo(nearest.time / 1000);
+                    if (closestCue) jumpToSeconds(closestCue.time / 1000);
                 });
 
-                const updateFullscreenLabel = () => {
-                    fullscreenButton.textContent = document.fullscreenElement ? "close" : "expand";
-                };
-                fullscreenButton.addEventListener("click", () => {
+                function refreshZoomLabel() {
+                    zoomBtn.textContent = document.fullscreenElement ? "close" : "expand";
+                }
+                zoomBtn.addEventListener("click", () => {
                     if (document.fullscreenElement) document.exitFullscreen();
-                    else viewer.requestFullscreen();
+                    else sheetBox.requestFullscreen();
                 });
-                document.addEventListener("fullscreenchange", updateFullscreenLabel);
+                document.addEventListener("fullscreenchange", refreshZoomLabel);
 
-                prevButton.addEventListener("click", () => turnPage(-1));
-                nextButton.addEventListener("click", () => turnPage(1));
+                backPageBtn.addEventListener("click", () => shiftPage(-1));
+                fwdPageBtn.addEventListener("click", () => shiftPage(1));
 
-                playback.togglePlay = togglePlay;
-                playback.turnPage = turnPage;
-                playback.cleanup = () => {
-                    clearTimeout(seekPendingTimer);
-                    window.removeEventListener("pointerup", endScrub);
-                    window.removeEventListener("pointercancel", cancelScrub);
-                    document.removeEventListener("fullscreenchange", updateFullscreenLabel);
+                sessionState.togglePlay = flipPlayback;
+                sessionState.turnPage = shiftPage;
+                sessionState.cleanup = () => {
+                    clearTimeout(seekGuardTimeout);
+                    window.removeEventListener("pointerup", releaseScrub);
+                    window.removeEventListener("pointercancel", abortScrub);
+                    document.removeEventListener("fullscreenchange", refreshZoomLabel);
                 };
 
-                showPage(0);
-                syncCursor(true);
-            };
+                displayPage(0);
+                updatePlayhead(true);
+            }
 
-            const selectScore = (id, updateHash) => {
-                const foundIndex = SCORES.findIndex((score) => score.id === id);
-                const index = foundIndex < 0 ? 0 : foundIndex;
-                const score = SCORES[index];
-                if (shownScoreId === score.id) return;
-                shownScoreId = score.id;
+            function pickPiece(pieceId, syncUrlHash) {
+                const matchIdx = SCORES.findIndex((entry) => entry.id === pieceId);
+                const chosenIdx = matchIdx < 0 ? 0 : matchIdx;
+                const chosenPiece = SCORES[chosenIdx];
+                if (loadedId === chosenPiece.id) return;
+                loadedId = chosenPiece.id;
 
-                scoreButtons.forEach((button, i) => button.classList.toggle("on", i === index));
-                if (updateHash) history.replaceState(null, "", `#${score.id}`);
-                teardown();
+                menuButtons.forEach((btnEl, i) => btnEl.classList.toggle("on", i === chosenIdx));
+                if (syncUrlHash) history.replaceState(null, "", `#${chosenPiece.id}`);
+                cleanUpSession();
 
-                const request = {};
-                activeRequest = request;
-                const isFirstLoad = !viewer.firstChild;
-                const heldHeight = viewer.offsetHeight;
-                viewer.classList.add("swap");
+                const fetchMarker = {};
+                latestFetchToken = fetchMarker;
+                const initialRender = !sheetBox.firstChild;
+                const prevHeight = sheetBox.offsetHeight;
+                sheetBox.classList.add("swap");
 
-                const fadeOut = new Promise((resolve) => setTimeout(resolve, isFirstLoad ? 0 : 230));
-                const scoreData = fetch(`/music/scores/${score.id}.spos`)
-                    .then((response) => {
-                        if (!response.ok) throw new Error("missing");
-                        return response.text();
+                const transitionDelay = new Promise((done) => setTimeout(done, initialRender ? 0 : 230));
+                const parsedScore = fetch(`/music/scores/${chosenPiece.id}.spos`)
+                    .then((resp) => {
+                        if (!resp.ok) throw new Error("missing");
+                        return resp.text();
                     })
-                    .then(parseSpos)
+                    .then(readSposXml)
                     .catch(() => null);
 
-                Promise.all([fadeOut, scoreData]).then(([, data]) => {
-                    if (activeRequest !== request) return;
-                    viewer.textContent = "";
-                    viewer.style.minHeight = heldHeight ? `${heldHeight}px` : "";
+                Promise.all([transitionDelay, parsedScore]).then(([, scoreInfo]) => {
+                    if (latestFetchToken !== fetchMarker) return;
+                    sheetBox.textContent = "";
+                    sheetBox.style.minHeight = prevHeight ? `${prevHeight}px` : "";
 
-                    const header = makeElement("div", "vhead");
-                    header.appendChild(makeElement("h2", "", score.title));
-                    header.appendChild(makeElement("p", "by", `${score.by} · ${ENSEMBLE} (${PARTS})`));
-                    viewer.appendChild(header);
+                    const titleBanner = buildEl("div", "vhead");
+                    titleBanner.appendChild(buildEl("h2", "", chosenPiece.title));
+                    titleBanner.appendChild(buildEl("p", "by", `${chosenPiece.by} · ${ENSEMBLE} (${PARTS})`));
+                    sheetBox.appendChild(titleBanner);
 
                     try {
-                        if (data && data.pageCount) buildViewer(score, data);
-                        else showEmpty(score);
+                        if (scoreInfo && scoreInfo.pageCount) setupScorePlayer(chosenPiece, scoreInfo);
+                        else renderFallback(chosenPiece);
                     } catch {
-                        showEmpty(score);
+                        renderFallback(chosenPiece);
                     }
 
-                    void viewer.offsetWidth;
-                    viewer.classList.remove("swap");
+                    void sheetBox.offsetWidth;
+                    sheetBox.classList.remove("swap");
                     setTimeout(() => {
-                        if (activeRequest === request) viewer.style.minHeight = "";
+                        if (latestFetchToken === fetchMarker) sheetBox.style.minHeight = "";
                     }, 400);
                 });
-            };
+            }
 
-            document.addEventListener("keydown", (keyEvent) => {
-                if (!current || keyEvent.target.closest("input, textarea, a, button")) return;
-                if (keyEvent.key === " ") {
-                    keyEvent.preventDefault();
-                    current.togglePlay();
-                } else if (keyEvent.key === "ArrowRight") {
-                    current.turnPage(1);
-                } else if (keyEvent.key === "ArrowLeft") {
-                    current.turnPage(-1);
+            document.addEventListener("keydown", (keyEvt) => {
+                if (!activeSession || keyEvt.target.closest("input, textarea, a, button")) return;
+                if (keyEvt.key === " ") {
+                    keyEvt.preventDefault();
+                    activeSession.togglePlay();
+                } else if (keyEvt.key === "ArrowRight") {
+                    activeSession.turnPage(1);
+                } else if (keyEvt.key === "ArrowLeft") {
+                    activeSession.turnPage(-1);
                 }
             });
 
-            const scoreIdFromHash = () => location.hash.slice(1);
-            selectScore(scoreIdFromHash(), false);
-            window.addEventListener("hashchange", () => selectScore(scoreIdFromHash(), false));
+            const readHashSlug = () => location.hash.slice(1);
+            pickPiece(readHashSlug(), false);
+            window.addEventListener("hashchange", () => pickPiece(readHashSlug(), false));
         })();
     </script>
     <script src="../bg.js"></script>
