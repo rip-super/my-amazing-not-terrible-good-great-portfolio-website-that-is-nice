@@ -43,19 +43,19 @@
     </main>
 
     <script>
-        const PROFILE = "https://musescore.com/user/82372291";
-        const ENSEMBLE = "string quartet";
-        const PARTS = "violin, viola, cello";
-        const SCORES = [
-            { id: "aria-math", title: "aria math", by: "c418", length: "02:23", musescore: "" },
-            { id: "married-life", title: "married life", by: "michael giacchino", length: "04:17", musescore: "" },
-            { id: "lace", title: "lace", by: "christopher larkin", length: "02:43", musescore: "" },
-            { id: "fallen-down-reprise", title: "fallen down (reprise)", by: "toby fox", length: "02:33", musescore: "" },
-            { id: "golden", title: "golden", by: "huntr/x", length: "03:18", musescore: "" },
-            { id: "carol-of-the-bells", title: "carol of the bells", by: "mykola leontovych", length: "01:21", musescore: "" }
-        ];
-
         (() => {
+            const PROFILE = "https://musescore.com/user/82372291";
+            const ENSEMBLE = "string quartet";
+            const PARTS = "violin, viola, cello";
+            const SCORES = [
+                { id: "aria-math", title: "aria math", by: "c418", length: "02:23", musescore: "" },
+                { id: "married-life", title: "married life", by: "michael giacchino", length: "04:17", musescore: "" },
+                { id: "lace", title: "lace", by: "christopher larkin", length: "02:43", musescore: "" },
+                { id: "fallen-down-reprise", title: "fallen down (reprise)", by: "toby fox", length: "02:33", musescore: "" },
+                { id: "golden", title: "golden", by: "huntr/x", length: "03:18", musescore: "" },
+                { id: "carol-of-the-bells", title: "carol of the bells", by: "mykola leontovych", length: "01:21", musescore: "" }
+            ];
+
             const listContainer = document.getElementById("scores");
             const sheetBox = document.getElementById("viewer");
             const SHEET_W = 10200;
@@ -506,9 +506,11 @@
             const readHashSlug = () => location.hash.slice(1);
             pickPiece(readHashSlug(), false);
             window.addEventListener("hashchange", () => pickPiece(readHashSlug(), false));
+            window.addEventListener("sitenav:leave", cleanUpSession);
         })();
     </script>
     <script src="../bg.js"></script>
+    <script src="../nav.js"></script>
 </body>
 
 </html>

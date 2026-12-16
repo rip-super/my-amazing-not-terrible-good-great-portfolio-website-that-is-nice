@@ -216,3 +216,9 @@ a.shot {
     filter: none;
     transform: scale(1.04);
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .shot img {
+        transition: none;
+    }
+}

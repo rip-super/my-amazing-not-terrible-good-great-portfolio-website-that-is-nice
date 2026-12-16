@@ -231,3 +231,9 @@
         position: static;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .viewer {
+        transition: none;
+    }
+}

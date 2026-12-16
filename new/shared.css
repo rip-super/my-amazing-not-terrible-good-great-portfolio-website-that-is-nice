@@ -22,6 +22,60 @@
     src: url("/fonts/SpaceMono-Bold.woff2") format("woff2");
 }
 
+@view-transition {
+    navigation: auto;
+}
+
+.nav .go[href="/"] {
+    view-transition-name: nav-home;
+}
+
+.nav .go[href="/about"] {
+    view-transition-name: nav-about;
+}
+
+.nav .go[href="/projects"] {
+    view-transition-name: nav-projects;
+}
+
+.nav .go[href="/music"] {
+    view-transition-name: nav-music;
+}
+
+.nav .go[href="/background"] {
+    view-transition-name: nav-background;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: vt-out 0.24s var(--ease) both;
+}
+
+::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.5s;
+    animation-timing-function: var(--ease);
+}
+
+.vt-run::view-transition-group(root) {
+    animation-duration: 0.9s;
+}
+
+.vt-run [style*="view-transition-name"]:not([data-vt-keep]) {
+    view-transition-name: none !important;
+}
+
+@keyframes vt-out {
+    to {
+        opacity: 0;
+    }
+}
+
 :root {
     --bg: #121416;
     --ink: #bdc7db;
@@ -87,6 +141,10 @@ a:focus-visible {
     min-height: 100svh;
     padding: var(--gutter);
     text-shadow: 0 0 12px var(--bg), 0 0 3px var(--bg);
+}
+
+main:focus {
+    outline: none;
 }
 
 h1 {
@@ -268,4 +326,19 @@ p {
     margin: 0;
     color: var(--dim);
     font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mark,
+    .mark .sl,
+    .mark .ar,
+    .out::after {
+        transition: none;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
 }
