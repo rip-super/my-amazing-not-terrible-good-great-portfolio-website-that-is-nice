@@ -10,19 +10,17 @@
     const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
     const SHARED_JS = /\/(bg|nav)\.js$/;
     const MAIN = ['/', '/about', '/projects', '/music', '/background'];
-    const NAV_MS = 500; // keep in sync with ::view-transition-group(*) duration in shared.css
+    const NAV_MS = 500;
     const MAX_AGE = 5 * 60 * 1000;
     const SLOW = 2500;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)\/|Edg\/|OPR\/|Android/.test(navigator.userAgent);
-    // Native page transitions (Safari, or any real page load): shared.css hides the content during the transition. Start the fade now with a
-    // delay (not at the end) so it already exists when that hiding rule lets go, otherwise the content flashes visible for one frame.
     const html = document.documentElement;
     if (CSS.supports('selector(:active-view-transition)')) {
         if (html.matches(':active-view-transition')) enter(NAV_MS);
         else addEventListener('pagereveal', (e) => { if (e.viewTransition) e.viewTransition.ready.then(() => enter(NAV_MS), () => enter(NAV_MS)); }, { once: true });
     }
-    if (WEBKIT) return; // Safari: the in-page swap makes the nav teleport, so it always uses native page transitions
+    if (WEBKIT) return;
 
     const sheetLinks = () => document.querySelectorAll('link[rel~="stylesheet"]');
     const sheetsOf = (doc, url) => [...doc.querySelectorAll('link[rel~="stylesheet"]')].map((l) => new URL(l.getAttribute('href'), url).href);
@@ -102,7 +100,7 @@
             if (!decoded.has(src)) {
                 const im = new Image();
                 im.src = src;
-                decoded.set(src, im.decode ? im.decode().catch(() => {}) : Promise.resolve());
+                decoded.set(src, im.decode ? im.decode().catch(() => { }) : Promise.resolve());
             }
             return decoded.get(src);
         }));
@@ -201,7 +199,7 @@
         o.keep = planMorph(page, o.from);
         document.documentElement.classList.add('vt-run');
         const t = document.startViewTransition(apply);
-        t.ready.then(() => { if (my === seq) enter(NAV_MS); }, () => {});
+        t.ready.then(() => { if (my === seq) enter(NAV_MS); }, () => { });
         const done = () => {
             if (my !== seq) return;
             document.documentElement.classList.remove('vt-run');
