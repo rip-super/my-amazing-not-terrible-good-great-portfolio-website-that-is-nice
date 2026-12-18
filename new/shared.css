@@ -70,6 +70,43 @@
     view-transition-name: none !important;
 }
 
+/* Native (non-swap) transitions, i.e. Safari: hide the content while the nav glides; nav.js starts the real fade-in (a script animation that
+   takes over from this timed hold, so ending the transition later can't hide the content again). */
+@media (prefers-reduced-motion: no-preference) {
+    :root:active-view-transition:not(.vt-run) main [data-quiet] > :not(.nav):not([style*="view-transition-name"]) {
+        animation: vt-hold 0.6s;
+    }
+
+    /* Project screenshots have their own snapshot layer; when they have no counterpart in the old page, delay their fade-in too (pairs still morph).
+       The 1.3s length (fade is the first 0.52s) keeps the transition alive until the real images have finished fading, otherwise they dim for a
+       moment when the snapshot hands over to them. */
+    .shot {
+        view-transition-class: shot;
+    }
+
+    ::view-transition-new(.shot):only-child {
+        animation: vt-in 1.3s linear 0.5s backwards;
+    }
+}
+
+@keyframes vt-hold {
+    from,
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes vt-in {
+    0% {
+        opacity: 0;
+        animation-timing-function: var(--ease);
+    }
+
+    40% {
+        opacity: 1;
+    }
+}
+
 @keyframes vt-out {
     to {
         opacity: 0;

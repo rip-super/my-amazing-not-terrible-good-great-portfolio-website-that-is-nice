@@ -10,10 +10,19 @@
     const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
     const SHARED_JS = /\/(bg|nav)\.js$/;
     const MAIN = ['/', '/about', '/projects', '/music', '/background'];
+    const NAV_MS = 500; // keep in sync with ::view-transition-group(*) duration in shared.css
     const MAX_AGE = 5 * 60 * 1000;
     const SLOW = 2500;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)\/|Edg\/|OPR\/|Android/.test(navigator.userAgent);
+    // Native page transitions (Safari, or any real page load): shared.css hides the content during the transition. Start the fade now with a
+    // delay (not at the end) so it already exists when that hiding rule lets go, otherwise the content flashes visible for one frame.
+    const html = document.documentElement;
+    if (CSS.supports('selector(:active-view-transition)')) {
+        if (html.matches(':active-view-transition')) enter(NAV_MS);
+        else addEventListener('pagereveal', (e) => { if (e.viewTransition) e.viewTransition.ready.then(() => enter(NAV_MS), () => enter(NAV_MS)); }, { once: true });
+    }
+    if (WEBKIT) return; // Safari: the in-page swap makes the nav teleport, so it always uses native page transitions
 
     const sheetLinks = () => document.querySelectorAll('link[rel~="stylesheet"]');
     const sheetsOf = (doc, url) => [...doc.querySelectorAll('link[rel~="stylesheet"]')].map((l) => new URL(l.getAttribute('href'), url).href);
@@ -30,6 +39,7 @@
         if (!doc.body || !doc.getElementById('field') || doc.querySelector('style')) return false;
         if (sheetsOf(doc, url).some((h) => new URL(h).origin !== location.origin)) return false;
         for (const s of doc.querySelectorAll('script')) {
+            if (s.dataset.id === 'five-server') continue; // dev-server live-reload injection
             const src = s.getAttribute('src');
             if (src) { if (!SHARED_JS.test(new URL(src, url).pathname)) return false; }
             else if (s.type && !/^(text\/javascript|application\/javascript)$/i.test(s.type)) return false;
@@ -191,7 +201,7 @@
         o.keep = planMorph(page, o.from);
         document.documentElement.classList.add('vt-run');
         const t = document.startViewTransition(apply);
-        t.ready.then(() => { if (my === seq) enter(); }, () => {});
+        t.ready.then(() => { if (my === seq) enter(NAV_MS); }, () => {});
         const done = () => {
             if (my !== seq) return;
             document.documentElement.classList.remove('vt-run');
@@ -289,7 +299,7 @@
         warmIdle(1200);
     }
 
-    function enter() {
+    function enter(wait = 0) {
         const root = document.querySelector('main [data-quiet]') || document.querySelector('main');
         if (!root || reduceMQ.matches || !root.animate) return [];
         const anims = [];
@@ -303,7 +313,7 @@
                 useTop
                     ? [{ opacity: 0, top: '12px' }, { opacity: 1, top: '0px' }]
                     : [{ opacity: 0, transform: holdsShared ? 'none' : 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
-                { duration: 520, delay: Math.min(i, 5) * 55, easing: EASE, fill: 'backwards' }
+                { duration: 520, delay: wait + Math.min(i, 5) * 55, easing: EASE, fill: 'backwards' }
             ));
             i++;
         }
