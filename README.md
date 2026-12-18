@@ -8,6 +8,9 @@ in order to run locally, just open the index.html page in your web browser of ch
 ---
 
 ## Pictures:
-<img width="1798" height="892" alt="Screenshot 2026-04-02 224152" src="https://github.com/user-attachments/assets/e7407077-66dd-40e7-9552-4ccfcff1eb6c" />
-<img width="1846" height="902" alt="Screenshot 2026-04-02 224159" src="https://github.com/user-attachments/assets/eeaeb588-2cb7-4b6c-997f-f3c9b6c2adcc" />
-<img width="1843" height="885" alt="Screenshot 2026-01-18 180857" src="https://github.com/user-attachments/assets/be443ee9-f9db-426f-8482-b0c671e5a8f3" />
+<img width="1151" height="872" alt="image" src="https://github.com/user-attachments/assets/5132ee26-d4f4-433b-ae5a-a847dc5a725d" />
+<img width="881" height="768" alt="image" src="https://github.com/user-attachments/assets/b76c4e42-5f6e-4e6a-8c1d-500498c259fe" />
+<img width="1340" height="856" alt="image" src="https://github.com/user-attachments/assets/6a9bb808-4dd0-4440-a952-32ca8e5fc67e" />
+<img width="1318" height="841" alt="image" src="https://github.com/user-attachments/assets/669814fe-8fc6-42f5-9498-9c6c59d840be" />
+<img width="1045" height="877" alt="image" src="https://github.com/user-attachments/assets/c0740379-dfdf-4170-88e4-2a9411077362" />
+
