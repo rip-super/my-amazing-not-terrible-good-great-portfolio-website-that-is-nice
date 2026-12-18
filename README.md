@@ -24,7 +24,7 @@ source code for my very own (okay-ish) [website](https://sahildash.dev)
 
 ## how it was made
 
-i wanted a site that was overall just cleaner/niceer looking than the one i had originall, so i tried my best to use dark themed colors and a bunch of transition animations to try and make it look somewhat decent. the navbar moving around and then eveyrhting fading in was probably the hardest animation to do, since what kept happening was the page content would load and then the nav bar would just fly through that existing content. :P
+i wanted a site that was overall just cleaner/nicer looking than the one i had originally, so i tried my best to use dark themed colors and a bunch of transition animations to try and make it look somewhat decent. the navbar moving around and then everything fading in was probably the hardest animation to do, since what kept happening was the page content would load and then the nav bar would just fly through that existing content :P
 
 ## running locally
 
