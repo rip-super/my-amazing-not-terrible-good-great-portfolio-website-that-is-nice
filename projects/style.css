@@ -1,354 +1,224 @@
-/* TODO: Add 3 more porjects and add an itermediate media query to display 2 projects per row */
+@import url("../shared.css");
 
-@import url("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-
-:root {
-    --background: #0e1129;
-    --primary: #99a4e1;
-    --secondary: #1c2e91;
-    --accent: #2846e8;
+:is(.back, .card):hover {
+    color: var(--ink-hi);
 }
 
-* {
-    font-family: "Poppins";
-    font-size: 15px;
-    margin: 0;
-    scroll-behavior: smooth;
+:is(.back, .card):hover .mark {
+    width: 1.4ch;
 }
 
-body {
-    margin: 0;
-    background-color: var(--background);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    overflow-x: hidden;
-    scrollbar-width: 12px;
-    scrollbar-color: var(--primary) var(--background);
+:is(.back, .card):hover .mark .sl {
+    transform: scale(0.5, 0.5) rotate(72deg);
 }
 
-a {
-    color: #3957ee;
-    text-decoration: none;
+:is(.back, .card):hover .mark .ar {
+    transform: rotate(0deg) scale(1, 1);
 }
 
-::-webkit-scrollbar {
-    width: 12px;
+.mark.r {
+    text-align: right;
 }
 
-::-webkit-scrollbar-track {
-    background: var(--background);
-    border-radius: 5px;
+.mark.r .ar {
+    left: auto;
+    right: 0;
 }
 
-::-webkit-scrollbar-thumb {
-    background-color: var(--primary);
-    border-radius: 5px;
-    border: 2px solid var(--background);
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background-color: var(--accent);
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-.nav {
-    display: flex;
-    gap: 20px;
-    justify-content: center;
-    padding: 12px 24px;
-    background: var(--primary);
-    border: 2px solid var(--secondary);
-    border-radius: 6px;
-    box-shadow: 6px 6px 0 var(--accent), 12px 12px 0 var(--secondary);
-    font-weight: 600;
-    width: max-content;
-    position: absolute;
-    top: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
-    opacity: 0;
-    animation: fadeIn 1s ease-out forwards;
-}
-
-.nav-item {
-    color: var(--background);
-    text-decoration: none;
-    padding: 6px 12px;
-    transition: transform 0.15s ease, color 0.15s ease;
-}
-
-.nav-item:hover {
-    color: var(--accent);
-    transform: translate(-2px, -2px);
-}
-
-.info-box {
-    background: var(--primary);
-    color: var(--background);
-    border: 2px solid var(--secondary);
-    border-radius: 6px;
-    box-shadow: 6px 6px 0 var(--accent), 12px 12px 0 var(--secondary);
-    padding: 10px 20px;
-    font-weight: 600;
-    position: absolute;
-    top: 140px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
-    text-align: center;
-    animation: fadeIn 1s ease-out forwards;
-}
-
-.wrapper {
-    display: grid;
-    grid-template-columns: repeat(3, 500px);
-    justify-content: center;
-    gap: 75px;
-    padding: 225px;
-    padding-bottom: 50px;
-    box-sizing: border-box;
-    position: relative;
-}
-
-.card {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: flex-start;
-
-    width: 500px;
-    height: 520px;
-    padding: 0;
-    box-sizing: border-box;
-    opacity: 0;
-
-    background: var(--primary);
-    color: var(--background);
-    border: 2px solid var(--secondary);
-    border-radius: 6px;
-    box-shadow: 6px 6px 0 var(--accent), 12px 12px 0 var(--secondary);
-
-    transition: transform 0.15s ease;
-    animation: fadeIn 0.6s ease-out forwards;
-}
-
-
-.card:hover {
-    transform: translate(-2px, -2px);
-}
-
-.card .image {
-    width: 100%;
-    height: 285px;
+.shot {
+    display: block;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
-    flex-shrink: 0;
-    border-radius: 5px;
+    border: 1px solid var(--faint);
+    border-radius: 4px;
+    background: var(--bg);
 }
 
-.card .image img {
+.shot img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
+    filter: grayscale(0.6) brightness(0.85);
+    transition: filter 0.3s, transform 0.6s var(--ease);
 }
 
-.card .meta {
+.card:hover .shot img,
+a.shot:hover img {
+    filter: none;
+    transform: scale(1.04);
+}
+
+.gallery {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2.5rem 1.75rem;
+}
+
+.card {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+}
+
+.card .name {
+    display: flex;
+    align-items: baseline;
+    font: 400 1.0625rem/1.3 var(--mono);
+}
+
+.card .blurb {
+    color: var(--dim);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.foot-links {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--faint);
+    font: 400 1.0625rem/1.6 var(--mono);
+}
+
+.foot-links .back,
+.pn .back {
+    font-size: inherit;
+}
+
+.ext {
     display: flex;
     flex-wrap: wrap;
-    margin: 10px 20px;
-    margin-bottom: 0;
-    gap: 10px;
+    gap: 0.25rem 1.25rem;
+    font: 400 0.9375rem/1.6 var(--mono);
 }
 
-.card .meta .tag {
-    background-color: var(--background);
-    color: #fff;
-    padding: 6px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    display: inline-block;
-    white-space: nowrap;
+.ul {
+    text-decoration: underline;
+    text-decoration-color: var(--faint);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.2s;
 }
 
-.card .meta .github {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border-radius: 50%;
+.ul:hover {
+    text-decoration-color: var(--blue);
+}
+
+.detail h1 {
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.detail .tags {
+    margin-top: 0.15rem;
+    font: 400 0.8125rem/1.5 var(--mono);
+    color: var(--faint);
+}
+
+.detail .ext {
+    margin-top: 0.6rem;
+}
+
+a.shot {
+    cursor: zoom-in;
+}
+
+.detail .lead {
+    font-size: 1.125rem;
+    line-height: 1.75;
+    color: var(--ink);
+}
+
+.detail .more {
+    display: grid;
+    gap: 1rem;
+    color: var(--ink-2);
+}
+
+.pn {
     display: flex;
-    justify-content: center;
-    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--faint);
+    font: 400 1.0625rem/1.6 var(--mono);
 }
 
-.card .meta .github .icon {
-    font-size: 16px;
-    color: #fff;
-    margin-right: 1px;
-}
-
-.card .text {
-    width: 100%;
-    padding-top: 7px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: var(--primary);
-    border-radius: 0 0 6px 6px;
-}
-
-.card .text .info {
-    font-size: 14px;
-    line-height: 1.5;
-    margin-top: 5px;
-    text-align: left;
-    margin-left: 20px;
-    margin-right: 5px;
-}
-
-.card .text .info h2 {
-    margin-bottom: 7px;
-}
-
-#lightbox-overlay {
+#lightbox {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.8);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 9999;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: hsla(220, 10%, 6%, 0.92);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.25s;
+    cursor: zoom-out;
 }
 
-#lightbox-overlay.show {
-    display: flex;
-    pointer-events: auto;
+#lightbox.show {
     opacity: 1;
+    pointer-events: auto;
 }
 
-#lightbox-overlay img {
-    max-width: 90%;
-    max-height: 90%;
-    border-radius: 6px;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+#lightbox img {
+    max-width: min(100%, 72rem);
+    max-height: 100%;
+    border: 1px solid var(--faint);
+    border-radius: 4px;
 }
 
-.info-box-btn {
-    position: static;
-    transform: none;
-    top: auto;
-    left: auto;
+.tile {
+    display: grid;
+    gap: 0.9rem;
 }
 
-.bottom-actions {
-    grid-column: 1 / -1;
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.tile .shot {
+    aspect-ratio: 4 / 3;
+}
+
+.tile .name {
     display: flex;
-    justify-content: center;
-    gap: 30px;
-    margin-top: 20px;
-    animation: fadeIn 1s ease-out forwards;
+    align-items: baseline;
+    font: 400 1.125rem/1.3 var(--mono);
 }
 
-.action-btn {
-    transition: transform 0.15s ease;
+.tile:hover {
+    color: var(--ink-hi);
 }
 
-.action-btn:hover {
-    transform: translate(-2px, -2px);
+.tile:hover .mark {
+    width: 1.4ch;
 }
 
-@media (max-width: 1660px) {
-    .wrapper {
-        grid-template-columns: repeat(3, 1fr);
-        margin-top: 50px;
-        padding: 180px 40px 50px;
-        gap: 40px;
-    }
-
-    .card {
-        width: 100%;
-        max-width: 480px;
-        height: 565px;
-    }
+.tile:hover .mark .sl {
+    transform: scale(0.5, 0.5) rotate(72deg);
 }
 
-@media (max-width: 1200px) {
-    body {
-        justify-content: flex-start;
-    }
+.tile:hover .mark .ar {
+    transform: rotate(0deg) scale(1, 1);
+}
 
-    .wrapper {
-        grid-template-columns: 1fr;
-        padding: 35px 16px 40px;
-        gap: 35px;
-        justify-content: center;
-    }
+.tile:hover .shot img {
+    filter: none;
+    transform: scale(1.04);
+}
 
-    .card {
-        width: 100%;
-        height: fit-content;
-        padding-bottom: 20px;
-    }
-
-    .card .image {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-    }
-
-    .card .image img {
-        height: 100%;
-    }
-
-    .card .text .info {
-        margin-right: 16px;
-    }
-
-    .card .text .info p {
-        font-size: 14px;
-    }
-
-    .nav {
-        margin-top: 40px;
-    }
-
-    .nav,
-    .info-box {
-        position: static;
-        transform: none;
-        margin-bottom: 20px;
-    }
-
-    .info-box {
-        margin-top: 35px;
-        margin-bottom: -15px;
-    }
-
-    .bottom-actions {
-        margin-top: -30px;
-    }
-
-    .to-show-or-not-to-show {
-        display: none;
+@media (prefers-reduced-motion: reduce) {
+    .shot img {
+        transition: none;
     }
 }

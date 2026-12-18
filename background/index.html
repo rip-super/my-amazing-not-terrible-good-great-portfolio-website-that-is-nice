@@ -4,147 +4,179 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Background</title>
+    <meta name="theme-color" content="#121316">
+    <title>Background | Sahil Dash</title>
     <link rel="stylesheet" href="/background/style.css">
     <link rel="icon" href="/favicon.ico">
 </head>
 
 <body>
-    <div class="top">
-        <nav class="nav">
-            <a href="/" class="nav-item">Home</a>
-            <a href="/projects" class="nav-item">Projects</a>
-            <a href="/background" class="nav-item">Background</a>
-        </nav>
+    <canvas id="field"></canvas>
 
-        <div class="info-box">
-            <p>My Timeline</p>
+    <main class="page inner">
+        <div class="col" data-quiet>
+            <nav class="nav site" aria-label="site">
+                <a class="go" href="/"><span class="mark"><span class="sl">/</span><span class="ar">&lt;-</span></span><span
+                        class="lb">home</span></a>
+                <a class="go" href="/about"><span class="mark"><span class="sl">/</span><span class="ar">-&gt;</span></span><span
+                        class="lb">about</span></a>
+                <a class="go" href="/projects"><span class="mark"><span class="sl">/</span><span class="ar">-&gt;</span></span><span
+                        class="lb">projects</span></a>
+                <a class="go" href="/music"><span class="mark"><span class="sl">/</span><span class="ar">-&gt;</span></span><span
+                        class="lb">music</span></a>
+                <a class="go" href="/background" aria-current="page"><span class="mark"><span class="sl">/</span><span
+                            class="ar">-&gt;</span></span><span class="lb">background</span></a>
+            </nav>
+
+            <header class="title">
+                <h1>background</h1>
+                <p class="sub">my timeline.</p>
+            </header>
+
+            <ol class="tl">
+                <li>
+                    <div class="date">dec 2026</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/deca.jpg" alt="">
+                            <div>
+                                <h2>deca districts</h2>
+                                <p class="award">district champion</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>competed in the entrepreneurship series (ent) event.</li>
+                            <li>became district winner and advanced to deca state cdc.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">nov 2026</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/shh.png" alt="">
+                            <div>
+                                <h2>spanish national honor society</h2>
+                                <p class="award">member</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>became a member of the spanish national honor society, the sociedad honoraria hispánica (shh).</li>
+                            <li>shh is an honor society for high school students enrolled in spanish and/or portuguese, sponsored by the american
+                                association of teachers of spanish and portuguese (aatsp).</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">dec 2025</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/deca.jpg" alt="">
+                            <div>
+                                <h2>deca districts</h2>
+                                <p class="award">district champion</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>competed in the principles of entrepreneurship (pen) event.</li>
+                            <li>became district winner and advanced to deca state cdc.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">aug 2025</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/njhs.jpg" alt="">
+                            <div>
+                                <h2>national junior honor society</h2>
+                                <p class="award">member</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>accepted into njhs, and assisted in various volunteering projects and programs.</li>
+                            <li>volunteering includes school events, making sandwiches for the needy, and tutoring fellow orchestra students.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">apr 2025</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/nse.png" alt="">
+                            <div>
+                                <h2>national spanish exam 2</h2>
+                                <p class="award">silver medal</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>participated in the spanish national exam for spanish 2.</li>
+                            <li>achieved a 92nd percentile, winning a silver medal.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">jan 2025</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/tmea.png" alt="">
+                            <div>
+                                <h2>tmea solo &amp; ensemble</h2>
+                                <p class="award">superior rating</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>participated in the tmea solo &amp; ensemble competition.</li>
+                            <li>obtained a superior rating and a gold medal.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">apr 2024</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/nse.png" alt="">
+                            <div>
+                                <h2>national spanish exam 1b</h2>
+                                <p class="award">silver medal</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>participated in the spanish national exam for spanish 1b.</li>
+                            <li>achieved a 94th percentile, winning a silver medal.</li>
+                        </ul>
+                    </div>
+                </li>
+
+                <li>
+                    <div class="date">jan 2024</div>
+                    <div>
+                        <div class="head2">
+                            <img src="/background/images/tmea.png" alt="">
+                            <div>
+                                <h2>tmea solo &amp; ensemble</h2>
+                                <p class="award">superior rating</p>
+                            </div>
+                        </div>
+                        <ul>
+                            <li>participated in the tmea solo &amp; ensemble competition.</li>
+                            <li>obtained a superior rating and a gold medal.</li>
+                        </ul>
+                    </div>
+                </li>
+            </ol>
         </div>
-    </div>
+    </main>
 
-    <div class="wrapper">
-        <div class="timeline">
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/deca.jpg" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">December 2025</div>
-                    <div class="title">Deca Districts</div>
-                    <div class="subtitle">District Champion</div>
-                    <ul>
-                        <li>Competed in the Principles of Entrepreneurship (PEN) event.</li>
-                        <li>Became district winner and advanced to Deca State CDC.</li>
-                    </ul>
-                </div>
-
-                <div class="line"></div>
-                <div class="line2"></div>
-            </div>
-
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/nse.png" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">April 2025</div>
-                    <div class="title">National Spanish Exam 2</div>
-                    <div class="subtitle">Silver Medal</div>
-                    <ul>
-                        <li>Participated in the Spanish National Exam for Spanish 2</li>
-                        <li>Achieved a 92nd percentile, winning a silver medal.</li>
-                    </ul>
-                </div>
-
-                <div class="line"></div>
-                <div class="line2"></div>
-            </div>
-
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/tmea.png" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">January 2025</div>
-                    <div class="title">TMEA Solo & Ensemble</div>
-                    <div class="subtitle">Superior Rating</div>
-                    <ul>
-                        <li>Participated in the TMEA Solo & Ensemble Competition</li>
-                        <li>Obtained a superior rating and a gold medal.</li>
-                    </ul>
-                </div>
-
-                <div class="line"></div>
-                <div class="line2"></div>
-            </div>
-
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/njhs.jpg" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">August 2025</div>
-                    <div class="title">National Junior Honor Society</div>
-                    <div class="subtitle">Member</div>
-                    <ul>
-                        <li>Accepted into NJHS, and assisted in various volunteering projects and programs.</li>
-                        <li>Volunteering experience includes: Volunteering at school events, making sandwiches for the needy, and tutoring fellow
-                            orchestra students.</li>
-                    </ul>
-                </div>
-
-                <div class="line"></div>
-                <div class="line2"></div>
-            </div>
-
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/nse.png" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">April 2024</div>
-                    <div class="title">National Spanish Exam 1B</div>
-                    <div class="subtitle">Silver Medal</div>
-                    <ul>
-                        <li>Participated in the Spanish National Exam for Spanish 1B</li>
-                        <li>Achieved a 94th percentile, winning a silver medal.</li>
-                    </ul>
-                </div>
-
-                <div class="line"></div>
-                <div class="line2"></div>
-            </div>
-
-            <div class="card">
-                <div class="left">
-                    <img src="/background/images/tmea.png" alt="School logo">
-                </div>
-
-                <div class="content">
-                    <div class="date">January 2024</div>
-                    <div class="title">TMEA Solo & Ensemble</div>
-                    <div class="subtitle">Superior Rating</div>
-                    <ul>
-                        <li>Participated in the TMEA Solo & Ensemble Competition</li>
-                        <li>Obtained a superior rating and a gold medal.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const cards = document.querySelectorAll(".card");
-
-        cards.forEach((card, index) => {
-            card.style.animationDelay = `${0.1 * (index + 1)}s`;
-        });
-    </script>
+    <script src="../bg.js"></script>
+    <script src="../nav.js"></script>
+</body>
 
 </body>
 

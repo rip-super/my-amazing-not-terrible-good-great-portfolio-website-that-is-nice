@@ -13,3 +13,21 @@ canvas {
     top: 50%;
     transform: translateX(-50%) translateY(-50%);
 }
+.back-link {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    z-index: 100;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background-color: rgba(30, 30, 30, 0.85);
+    color: #eee;
+    font-size: 12px;
+    text-decoration: none;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    transition: color 0.15s ease;
+}
+
+.back-link:hover {
+    color: var(--accent, #99a4e1);
+}
